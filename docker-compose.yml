@@ -2,11 +2,13 @@ services:
   app:
     build: .
     # container_name: docker-node-container
+    expose:
+      - "3000" #expose port to other services, not to host
     restart: unless-stopped
-    ports:
-      - "3000:3000"
+    # ports:
+    #   - "3000:3000" #expose port to host, optional if only nginx needs to access app, nginx can access app via service name and internal port
     environment:
-      - PORT=3000
+      - PORT=3000 #can also be set in .env file, but setting it here ensures it's available in the container environment, and it can be overridden by .env if needed
       - MONGO_URI=mongodb://root:password@mongo:27017/mydb?authSource=admin
     depends_on:
       - mongo #only means mongo will be started before app, it doesn't guarantee mongo is ready to accept connections 
@@ -24,6 +26,17 @@ services:
       - mongo-data:/data/db #persist data in a named volume
       # - ./mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro #initialize db with script
       # - mongo-config:/data/configdb #persist config in a named volume
+
+  nginx:
+    image: nginx:latest
+    container_name: nginx-proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro #mount custom nginx config
+    depends_on:
+      - app #nginx will start after app, but it doesn't guarantee app is ready to accept connections
 
 volumes:
   mongo-data:
